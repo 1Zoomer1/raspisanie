@@ -41,7 +41,15 @@ class ScheduleWidget : AppWidgetProvider() {
             val th = Styles.all[Sched.styleIndex(c)]
             val rv = RemoteViews(c.packageName, R.layout.widget)
 
-            rv.setInt(R.id.root, "setBackgroundResource", th.bg)
+            val photo = if (th.photo) Blur.bitmap(c) else null
+            if (photo != null) {
+                rv.setInt(R.id.root, "setBackgroundResource", 0)
+                rv.setViewVisibility(R.id.bgImage, View.VISIBLE)
+                rv.setImageViewBitmap(R.id.bgImage, photo)
+            } else {
+                rv.setInt(R.id.root, "setBackgroundResource", th.bg)
+                rv.setViewVisibility(R.id.bgImage, View.GONE)
+            }
             for (id in listOf(R.id.label, R.id.meta, R.id.timerLabel, R.id.next)) rv.setTextColor(id, th.sub)
             rv.setTextColor(R.id.title, th.main)
             rv.setTextColor(R.id.timer, th.main)

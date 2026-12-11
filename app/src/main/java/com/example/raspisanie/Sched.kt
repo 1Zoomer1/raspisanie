@@ -17,7 +17,14 @@ class State(
     val boundary: Int?
 )
 
-class Style(val name: String, val bg: Int, val main: Int, val sub: Int, val light: Boolean)
+class Style(
+    val name: String,
+    val bg: Int,
+    val main: Int,
+    val sub: Int,
+    val light: Boolean,
+    val photo: Boolean = false
+)
 
 object Styles {
     val all = listOf(
@@ -25,33 +32,24 @@ object Styles {
         Style("Светлое стекло", R.drawable.bg_glass_light, 0xFF14181B.toInt(), 0xFF4A5A62.toInt(), true),
         Style("Зелёный", R.drawable.bg_green, 0xFFFFFFFF.toInt(), 0xFFA9D4C4.toInt(), false),
         Style("Фиолетовый", R.drawable.bg_violet, 0xFFFFFFFF.toInt(), 0xFFC9C0F0.toInt(), false),
-        Style("Чёрный", R.drawable.bg_black, 0xFFFFFFFF.toInt(), 0xFFB8BCC0.toInt(), false)
+        Style("Чёрный", R.drawable.bg_black, 0xFFFFFFFF.toInt(), 0xFFB8BCC0.toInt(), false),
+        Style("Размытое фото", R.drawable.bg_glass_dark, 0xFFFFFFFF.toInt(), 0xFFDDE5EA.toInt(), false, true)
+    )
+}
+
+object Accent {
+    val colors = intArrayOf(
+        0xFF3B82F6.toInt(), 0xFF22D3EE.toInt(), 0xFF8B5CF6.toInt(),
+        0xFFEC4899.toInt(), 0xFFF59E0B.toInt(), 0xFF34D399.toInt()
     )
 }
 
 object Sched {
-    val EXAMPLE = """Пн
-08:30-09:15 Русский язык, 12
-09:30-10:15 Литература, 12
-10:30-11:15 Математика, 24
-11:30-12:15 Физика, 31
-
-Вт
-08:30-09:15 Английский язык, 9
-09:30-10:15 Биология, 22
-10:30-11:15 Алгебра, 24
-
-Ср
-08:30-09:15 Геометрия, 24
-09:30-10:15 Химия, 30
-
-Чт
-08:30-09:15 Физкультура, Зал
-09:30-10:15 География, 15
-
-Пт
-08:30-09:15 Информатика, 27
-09:30-10:15 Обществознание, 18"""
+    val ORDER = listOf(
+        Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY,
+        Calendar.FRIDAY, Calendar.SATURDAY, Calendar.SUNDAY
+    )
+    val SHORT = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
 
     private val DAYS = mapOf(
         "пн" to Calendar.MONDAY, "вт" to Calendar.TUESDAY, "ср" to Calendar.WEDNESDAY,
@@ -66,6 +64,15 @@ object Sched {
     fun save(c: Context, t: String) = prefs(c).edit().putString("sched", t).apply()
     fun styleIndex(c: Context): Int = prefs(c).getInt("style", 0).coerceIn(0, Styles.all.size - 1)
     fun setStyle(c: Context, i: Int) = prefs(c).edit().putInt("style", i).apply()
+    fun accentIndex(c: Context): Int = prefs(c).getInt("accent", 0).coerceIn(0, Accent.colors.size - 1)
+    fun setAccent(c: Context, i: Int) = prefs(c).edit().putInt("accent", i).apply()
+
+    fun serialize(data: Map<Int, List<Lesson>>): String =
+        ORDER.filter { !data[it].isNullOrEmpty() }.joinToString("\n\n") { d ->
+            SHORT[ORDER.indexOf(d)] + "\n" + data.getValue(d).joinToString("\n") { l ->
+                hm(l.start) + "-" + hm(l.end) + " " + l.name + ", " + l.room
+            }
+        }
 
     fun parse(text: String): Pair<Map<Int, List<Lesson>>, List<Int>> {
         val out = mutableMapOf<Int, MutableList<Lesson>>()
@@ -118,7 +125,7 @@ object Sched {
         val list = data[c.get(Calendar.DAY_OF_WEEK)] ?: emptyList()
         if (list.isEmpty()) {
             return if (data.isEmpty())
-                State("Расписание", "Не добавлено", "Откройте приложение и вставьте расписание", "", null, 0, "", null)
+                State("Расписание", "Не добавлено", "Откройте приложение и добавьте уроки", "", null, 0, "", null)
             else
                 State("Расписание", "Сегодня уроков нет", "Отдыхайте!", "", null, 0, "", null)
         }
